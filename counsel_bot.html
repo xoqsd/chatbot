@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>학생 상담 챗봇</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f4f7fb;
+      --panel: #ffffff;
+      --primary: #4169e1;
+      --primary-dark: #3154bd;
+      --text: #1f2937;
+      --muted: #667085;
+      --border: #dbe3ef;
+      --user: #4169e1;
+      --bot: #edf2f7;
+      --danger: #b42318;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Pretendard", "Noto Sans KR", "Malgun Gothic", sans-serif;
+    }
+
+    button,
+    input,
+    textarea {
+      font: inherit;
+    }
+
+    button {
+      cursor: pointer;
+    }
+
+    .app {
+      display: grid;
+      grid-template-columns: minmax(280px, 36%) 1fr;
+      gap: 18px;
+      width: min(1180px, calc(100% - 32px));
+      min-height: calc(100vh - 32px);
+      margin: 16px auto;
+    }
+
+    .panel {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      padding: 24px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      box-shadow: 0 8px 30px rgba(31, 41, 55, 0.07);
+    }
+
+    h1,
+    h2 {
+      margin: 0;
+    }
+
+    h1 {
+      font-size: 24px;
+    }
+
+    h2 {
+      font-size: 18px;
+    }
+
+    #chat-title {
+      margin-bottom: 14px;
+    }
+
+    .subtitle {
+      margin: 8px 0 22px;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    .profile-form {
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+    }
+
+    .student-id-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      align-items: end;
+      gap: 8px;
+    }
+
+    .student-id-row label {
+      min-width: 0;
+    }
+
+    .lookup-button {
+      height: 43px;
+      padding: 0 16px;
+      color: var(--primary);
+      background: #eef3ff;
+      border: 0;
+      border-radius: 10px;
+      font-weight: 700;
+    }
+
+    .lookup-button:hover {
+      background: #dce7ff;
+    }
+
+    label {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    input,
+    textarea {
+      width: 100%;
+      padding: 11px 12px;
+      color: var(--text);
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    input:focus,
+    textarea:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(65, 105, 225, 0.12);
+    }
+
+    textarea {
+      resize: vertical;
+    }
+
+    #concern {
+      min-height: 145px;
+    }
+
+    .primary-button,
+    .quick-button {
+      border: 0;
+      border-radius: 10px;
+      font-weight: 700;
+      transition: background 0.2s, opacity 0.2s;
+    }
+
+    .primary-button {
+      padding: 12px 16px;
+      color: #fff;
+      background: var(--primary);
+    }
+
+    .primary-button:hover {
+      background: var(--primary-dark);
+    }
+
+    .primary-button:disabled {
+      cursor: not-allowed;
+      opacity: 0.55;
+    }
+
+    .status {
+      min-height: 20px;
+      margin: 10px 0 0;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .status.error {
+      color: var(--danger);
+    }
+
+    .messages {
+      flex: 1;
+      min-height: 420px;
+      max-height: calc(100vh - 290px);
+      overflow-y: auto;
+      padding: 16px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+    }
+
+    .message {
+      width: fit-content;
+      max-width: 82%;
+      margin-bottom: 12px;
+      padding: 11px 14px;
+      line-height: 1.65;
+      white-space: pre-wrap;
+      word-break: break-word;
+      border-radius: 14px;
+    }
+
+    .message.user {
+      margin-left: auto;
+      color: #fff;
+      background: var(--user);
+      border-bottom-right-radius: 4px;
+    }
+
+    .message.bot {
+      background: var(--bot);
+      border-bottom-left-radius: 4px;
+    }
+
+    .message.loading {
+      color: var(--muted);
+    }
+
+    .quick-questions {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin: 14px 0;
+    }
+
+    .quick-button {
+      padding: 10px 8px;
+      color: var(--primary);
+      background: #eef3ff;
+    }
+
+    .quick-button:hover {
+      background: #dce7ff;
+    }
+
+    .chat-form {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 10px;
+    }
+
+    #question {
+      min-height: 46px;
+      resize: none;
+    }
+
+    .chat-form .primary-button {
+      min-width: 92px;
+    }
+
+    @media (max-width: 760px) {
+      .app {
+        grid-template-columns: 1fr;
+        width: min(100% - 20px, 650px);
+        margin: 10px auto;
+      }
+
+      .panel {
+        padding: 18px;
+      }
+
+      .messages {
+        min-height: 360px;
+        max-height: 55vh;
+      }
+
+      .quick-questions {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <section class="panel" aria-labelledby="profile-title">
+      <h1 id="profile-title">학생 상담 프로필</h1>
+      <p class="subtitle">프로필을 저장하면 상담 답변에 현재 정보를 참고합니다.</p>
+      <form id="profile-form" class="profile-form">
+        <div class="student-id-row">
+          <label for="student-id">학번
+            <input id="student-id" name="student_id" type="text" maxlength="64" placeholder="예: 20260001" required>
+          </label>
+          <button id="lookup-button" class="lookup-button" type="button">조회</button>
+        </div>
+        <label for="student-name">이름
+          <input id="student-name" name="name" type="text" placeholder="예: 홍길동" required>
+        </label>
+        <label for="desired-major">희망 학과
+          <input id="desired-major" name="desired_major" type="text" placeholder="예: 컴퓨터공학과">
+        </label>
+        <label for="strong-subject">강점 과목
+          <input id="strong-subject" name="strong_subject" type="text" placeholder="예: 수학, 정보">
+        </label>
+        <label for="activity-keywords">세특/동아리 키워드
+          <input id="activity-keywords" name="activity_keywords" type="text" placeholder="예: 코딩 동아리, 인공지능 프로젝트">
+        </label>
+        <label for="concern">현재 고민
+          <textarea id="concern" name="concern" placeholder="현재 고민이나 상담하고 싶은 내용을 입력하세요."></textarea>
+        </label>
+        <button class="primary-button" type="submit">프로필 파일 저장</button>
+      </form>
+      <p id="profile-status" class="status" role="status"></p>
+    </section>
+
+    <section class="panel" aria-labelledby="chat-title">
+      <h2 id="chat-title">진로 상담 채팅</h2>
+      <div id="messages" class="messages" aria-live="polite"></div>
+      <div class="quick-questions">
+        <button class="quick-button" type="button" data-question="내 프로필을 바탕으로 세특에 넣을 활동과 표현을 추천해 주세요.">세특 추천</button>
+        <button class="quick-button" type="button" data-question="내 프로필을 바탕으로 면접에서 받을 수 있는 질문을 만들어 주세요.">면접 질문</button>
+        <button class="quick-button" type="button" data-question="내 관심사와 희망 학과에 맞는 독서 추천을 해 주세요.">독서 추천</button>
+      </div>
+      <form id="chat-form" class="chat-form">
+        <textarea id="question" rows="1" placeholder="질문을 입력하세요." required></textarea>
+        <button id="send-button" class="primary-button" type="submit">전송</button>
+      </form>
+      <p id="chat-status" class="status" role="status"></p>
+    </section>
+  </main>
+
+  <script>
+    const profileForm = document.getElementById("profile-form");
+    const profileStatus = document.getElementById("profile-status");
+    const messages = document.getElementById("messages");
+    const chatForm = document.getElementById("chat-form");
+    const questionInput = document.getElementById("question");
+    const sendButton = document.getElementById("send-button");
+    const chatStatus = document.getElementById("chat-status");
+    const studentIdInput = document.getElementById("student-id");
+    const lookupButton = document.getElementById("lookup-button");
+    let conversation = [];
+    let currentStudentId = "";
+
+    function setStatus(element, text, isError = false) {
+      element.textContent = text;
+      element.classList.toggle("error", isError);
+    }
+
+    function addMessage(type, text) {
+      const element = document.createElement("div");
+      element.className = `message ${type}`;
+      element.textContent = text;
+      messages.appendChild(element);
+      messages.scrollTop = messages.scrollHeight;
+      return element;
+    }
+
+    function renderHistory(history) {
+      messages.replaceChildren();
+      conversation = Array.isArray(history) ? history : [];
+      conversation.forEach((item) => {
+        addMessage("user", item.question || "");
+        addMessage("bot", item.answer || "");
+      });
+    }
+
+    function clearProfileFields() {
+      document.getElementById("student-name").value = "";
+      document.getElementById("desired-major").value = "";
+      document.getElementById("strong-subject").value = "";
+      document.getElementById("activity-keywords").value = "";
+      document.getElementById("concern").value = "";
+    }
+
+    async function lookupStudent() {
+      const studentId = studentIdInput.value.trim();
+      if (!studentId) {
+        setStatus(profileStatus, "조회할 학번을 입력하세요.", true);
+        return;
+      }
+
+      setStatus(profileStatus, "조회 중...");
+      try {
+        const profileResponse = await fetch(
+          `/api/profile?student_id=${encodeURIComponent(studentId)}`
+        );
+        const historyResponse = await fetch(
+          `/api/history?student_id=${encodeURIComponent(studentId)}`
+        );
+
+        if (!historyResponse.ok) {
+          throw new Error("상담 기록을 불러오지 못했습니다.");
+        }
+
+        const history = await historyResponse.json();
+        currentStudentId = studentId;
+        renderHistory(history);
+
+        if (profileResponse.status === 404) {
+          currentStudentId = "";
+          clearProfileFields();
+          setStatus(profileStatus, "저장된 프로필이 없습니다. 정보를 입력해 저장하세요.");
+          setStatus(chatStatus, "프로필을 먼저 저장하세요.", true);
+          return;
+        }
+        if (!profileResponse.ok) {
+          throw new Error("프로필을 불러오지 못했습니다.");
+        }
+
+        const profile = await profileResponse.json();
+        document.getElementById("student-name").value = profile.name || "";
+        document.getElementById("desired-major").value = profile.desired_major || "";
+        document.getElementById("strong-subject").value = profile.strong_subject || "";
+        document.getElementById("activity-keywords").value = profile.activity_keywords || "";
+        document.getElementById("concern").value = profile.concern || "";
+        setStatus(profileStatus, "프로필과 상담 기록을 불러왔습니다.");
+        setStatus(chatStatus, "");
+      } catch (error) {
+        currentStudentId = "";
+        setStatus(profileStatus, error.message, true);
+        setStatus(chatStatus, "", false);
+      }
+    }
+
+    lookupButton.addEventListener("click", lookupStudent);
+
+    studentIdInput.addEventListener("input", () => {
+      if (studentIdInput.value.trim() !== currentStudentId) {
+        currentStudentId = "";
+        clearProfileFields();
+        renderHistory([]);
+        setStatus(profileStatus, "");
+        setStatus(chatStatus, "");
+      }
+    });
+
+    profileForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const studentId = studentIdInput.value.trim();
+      if (!studentId) {
+        setStatus(profileStatus, "학번을 입력하세요.", true);
+        return;
+      }
+      const profile = {
+        student_id: studentId,
+        name: document.getElementById("student-name").value.trim(),
+        desired_major: document.getElementById("desired-major").value.trim(),
+        strong_subject: document.getElementById("strong-subject").value.trim(),
+        activity_keywords: document.getElementById("activity-keywords").value.trim(),
+        concern: document.getElementById("concern").value.trim()
+      };
+
+      setStatus(profileStatus, "저장 중...");
+      try {
+        const response = await fetch("/api/profile", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(profile)
+        });
+        if (!response.ok) {
+          throw new Error("프로필 저장에 실패했습니다.");
+        }
+        currentStudentId = studentId;
+        setStatus(profileStatus, "프로필을 저장했습니다.");
+        setStatus(chatStatus, "");
+      } catch (error) {
+        setStatus(profileStatus, error.message, true);
+      }
+    });
+
+    async function sendQuestion(question) {
+      const trimmedQuestion = question.trim();
+      if (!trimmedQuestion || sendButton.disabled) {
+        return;
+      }
+      if (!currentStudentId) {
+        setStatus(chatStatus, "학번을 조회하고 프로필을 저장하세요.", true);
+        return;
+      }
+
+      sendButton.disabled = true;
+      questionInput.disabled = true;
+      setStatus(chatStatus, "답변을 기다리는 중...");
+      addMessage("user", trimmedQuestion);
+      const loading = addMessage("bot loading", "답변 생성 중...");
+
+      try {
+        const response = await fetch("/api/counsel", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            student_id: currentStudentId,
+            question: trimmedQuestion
+          })
+        });
+        const result = await response.json();
+        if (!response.ok) {
+          throw new Error(result.error || "답변을 받지 못했습니다.");
+        }
+
+        loading.remove();
+        addMessage("bot", result.answer);
+        conversation.push({
+          time: new Date().toISOString(),
+          question: trimmedQuestion,
+          answer: result.answer
+        });
+        setStatus(chatStatus, "");
+      } catch (error) {
+        loading.remove();
+        addMessage("bot", error.message);
+        setStatus(chatStatus, error.message, true);
+      } finally {
+        sendButton.disabled = false;
+        questionInput.disabled = false;
+        questionInput.value = "";
+        questionInput.focus();
+      }
+    }
+
+    chatForm.addEventListener("submit", (event) => {
+      event.preventDefault();
+      sendQuestion(questionInput.value);
+    });
+
+    document.querySelectorAll("[data-question]").forEach((button) => {
+      button.addEventListener("click", () => {
+        sendQuestion(button.dataset.question);
+      });
+    });
+
+    questionInput.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" && !event.shiftKey) {
+        event.preventDefault();
+        chatForm.requestSubmit();
+      }
+    });
+
+  </script>
+</body>
+</html>
