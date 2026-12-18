@@ -241,11 +241,13 @@ def render_chat_panel(api_key):
         st.error("프로필 파일을 찾을 수 없습니다.")
         return
 
-    for item in st.session_state.history:
-        with st.chat_message("user"):
-            st.write(item.get("question", ""))
-        with st.chat_message("assistant"):
-            st.write(item.get("answer", ""))
+    history_container = st.container(height=560, border=True)
+    with history_container:
+        for item in st.session_state.history:
+            with st.chat_message("user"):
+                st.write(item.get("question", ""))
+            with st.chat_message("assistant"):
+                st.write(item.get("answer", ""))
 
     quick_columns = st.columns(3)
     quick_prompts = [
@@ -268,16 +270,17 @@ def render_chat_panel(api_key):
         st.error("OPENROUTER_API_KEY가 설정되지 않았습니다.")
         return
 
-    with st.chat_message("user"):
-        st.write(prompt)
-    with st.chat_message("assistant"):
-        try:
-            answer = st.write_stream(
-                stream_openrouter(prompt, profile, api_key)
-            )
-        except RuntimeError as error:
-            st.error(str(error))
-            return
+    with history_container:
+        with st.chat_message("user"):
+            st.write(prompt)
+        with st.chat_message("assistant"):
+            try:
+                answer = st.write_stream(
+                    stream_openrouter(prompt, profile, api_key)
+                )
+            except RuntimeError as error:
+                st.error(str(error))
+                return
 
     st.session_state.history.append(
         {
