@@ -116,7 +116,19 @@ def stream_openrouter(prompt, profile, api_key):
                 try:
                     chunk = json.loads(data)
                 except json.JSONDecodeError as error:
-                    raise RuntimeError("OpenRouter 응답 형식이 올바르지 않습니다.") from error
+                    try:
+                        start = min(
+                            position
+                            for position in (data.find("{"), data.find("["))
+                            if position >= 0
+                        )
+                        chunk, _ = json.JSONDecoder().raw_decode(data[start:])
+                    except (ValueError, TypeError):
+                        preview = data[:120].replace("\n", "\\n")
+                        raise RuntimeError(
+                            f"OpenRouter 응답 형식이 올바르지 않습니다. "
+                            f"수신 데이터: {preview}"
+                        ) from error
                 if chunk.get("error"):
                     error = chunk["error"]
                     message = error.get("message") if isinstance(error, dict) else str(error)
