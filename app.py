@@ -83,6 +83,7 @@ def stream_openrouter(prompt, profile, api_key):
     headers = {
         "Authorization": f"Bearer {api_key}",
         "Content-Type": "application/json",
+        "Accept": "text/event-stream",
     }
 
     try:
@@ -108,6 +109,8 @@ def stream_openrouter(prompt, profile, api_key):
                 if not line.startswith("data:"):
                     continue
                 data = line[5:].strip()
+                if data in ("", "ping"):
+                    continue
                 if data == "[DONE]":
                     break
                 try:
