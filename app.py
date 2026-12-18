@@ -102,10 +102,20 @@ def stream_openrouter(prompt, profile, api_key):
                     message = None
                 raise RuntimeError(message or f"OpenRouter 오류 ({response.status_code})")
 
-            for raw_line in response.iter_lines(decode_unicode=True):
+            response.encoding = "utf-8"
+            for raw_line in response.iter_lines(decode_unicode=False):
                 if not raw_line:
                     continue
-                line = raw_line.strip()
+                try:
+                    line = (
+                        raw_line.decode("utf-8-sig")
+                        if isinstance(raw_line, bytes)
+                        else raw_line
+                    ).strip()
+                except UnicodeDecodeError as error:
+                    raise RuntimeError(
+                        "OpenRouter 응답의 UTF-8 인코딩이 올바르지 않습니다."
+                    ) from error
                 if not line.startswith("data:"):
                     continue
                 data = line[5:].strip()
